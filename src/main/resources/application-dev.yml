@@ -1,0 +1,4 @@
+# Development only. Never use these values in production.
+bicoja:
+  jwt:
+    secret: dev-secret-bicoja-ja-change-me-0123456789abcdef

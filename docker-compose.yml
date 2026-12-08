@@ -1,0 +1,14 @@
+services:
+  db:
+    image: docker.io/library/postgres:17
+    environment:
+      POSTGRES_DB: bicoja
+      POSTGRES_USER: bicoja
+      POSTGRES_PASSWORD: bicoja
+    ports:
+      - "5432:5432"
+    volumes:
+      - bicoja-db:/var/lib/postgresql/data
+
+volumes:
+  bicoja-db:

@@ -1,0 +1,4 @@
+bicoja:
+  jwt:
+    secret: test-secret-bicoja-ja-0123456789abcdef-0123456789
+  uploads-dir: ${java.io.tmpdir}/bicoja-test-uploads

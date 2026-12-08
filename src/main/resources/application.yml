@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: bicoja-backend
+  profiles:
+    default: dev
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/bicoja}
+    username: ${DB_USER:bicoja}
+    password: ${DB_PASSWORD:bicoja}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 12MB
+
+bicoja:
+  jwt:
+    secret: ${JWT_SECRET:}
+    ttl: 7d
+  uploads-dir: ${UPLOADS_DIR:./data/uploads}
+  commission-rate: 0.10
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
