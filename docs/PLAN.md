@@ -138,7 +138,7 @@ O backoffice e o app mobile terão planos próprios depois que este estiver pron
 - Produz:
   - `UserStatus { PENDING_DOCUMENTS, PENDING_REVIEW, APPROVED, REJECTED, CLOSED }`. `CLOSED` → `requireActive` responde 403 `"Esta conta foi encerrada"`.
   - `UserService.approve(UUID userId)`: só a partir de `PENDING_REVIEW`; senão 409 `"Este cadastro não está aguardando conferência"`. `UserService.reject(UUID userId, String reason)` ("Devolver"): a partir de `PENDING_REVIEW` ou `APPROVED`, motivo obrigatório (400 se vazio). `Page<User> search(UserStatus status /*opcional*/, Boolean works /*opcional*/, Pageable)`. O filtro `works` é ignorado até a Tarefa 5.
-  - Endpoints: `GET /api/admin/users?status=&works=&page=` → página de `AdminUserSummary(id, name, cpf, status, age, canWork, createdAt)`; `GET /api/admin/users/{id}` → `AdminUserDetail` (todos os dados, idade, endereço, documentos com URLs `/api/files/{key}`); `POST /api/admin/users/{id}/approve` → 204; `POST /api/admin/users/{id}/reject` com corpo `{ "reason": "..." }` → 204.
+  - Endpoints: `GET /api/admin/users?status=&works=&page=` → página de `AdminUserSummary` com os campos de `GET /admin/users` no `API.md` (nesta tarefa: `id, name, cpf, status, age, canWork, neighborhood, createdAt, documentsSentAt, documentType`; `skills` entra na Tarefa 5, as notas e `completedJobs` na 13, `suspended`/`suspension` na 14, até lá vazios ou zerados); `GET /api/admin/users/{id}` → `AdminUserDetail` (todos os dados, idade, endereço, documentos com URLs `/api/files/{key}`); `POST /api/admin/users/{id}/approve` → 204; `POST /api/admin/users/{id}/reject` com corpo `{ "reason": "..." }` → 204.
 - Auxiliares de teste (em `IntegrationTest`): `String adminToken()` (insere um administrador direto no banco), `String activeUserToken(String email)` (insere um usuário `APPROVED` direto no banco), `String userTokenWithStatus(String email, UserStatus status)`.
 
 - [ ] **Passo 1: Escrever os testes que falham** `AdminUserIT`: `approve_pendingReviewUser_becomesApproved`; `reject_withReason_userSeesReasonInStatus_andCannotUseApp`; `reject_thenResendDocuments_backToPendingReview`; `reject_withoutReason_returns400`; `approve_userNotPendingReview_returns409`; `adminEndpoint_withUserToken_returns403`; `list_filterByStatus_returnsOnlyThatStatus`; `admin_canReadUserDocumentFile`.
@@ -186,6 +186,7 @@ O backoffice e o app mobile terão planos próprios depois que este estiver pron
 **Interfaces:**
 - Produz:
   - `JobStatus { OPEN, HIRED, IN_PROGRESS, AWAITING_CONFIRMATION, DISPUTED, COMPLETED, CANCELED }`.
+  - Código curto `S-<n>` (coluna `code` única, de uma sequência do banco que começa em 20001), presente no `JobSummary`. As Tarefas 12 e 14 fazem o mesmo para contestações (`C-<n>`, começa em 1, pelo menos três dígitos) e denúncias (`D-<n>`, começa em 101).
   - Campos de `Job`: id, clientId, category, title, description, `List<String> tasks` (guardada como `text[]` ou `jsonb`), `Instant startsAt`, `Instant deadlineAt`, addressText, neighborhood, lat, lng, `BigDecimal price`, status, hiredProfessionalId, hiredAt, checkedInAt, finishedAt, completedAt, canceledAt.
   - `GeoDistance.meters(double lat1, double lng1, double lat2, double lng2): double` (haversine, raio da Terra 6 371 000 m).
   - `NotificationSender.send(UUID userId, String title, String body)`; `LogNotificationSender` registra em nível INFO.
@@ -291,7 +292,7 @@ O backoffice e o app mobile terão planos próprios depois que este estiver pron
 
 **Interfaces:**
 - Produz:
-  - Carteira = soma de `wallet_entries.amount` por usuário (créditos positivos, saques negativos); tipos de lançamento `JOB_PAYMENT`, `CANCELLATION_RETAINED` (Tarefa 11), `PIX_WITHDRAWAL`; saque com situação `PROCESSING` / `PAID` (o simulado já nasce `PAID`).
+  - Carteira = soma de `wallet_entries.amount` por usuário (créditos positivos, saques negativos); tipos de lançamento `JOB_PAYMENT`, `CANCELLATION_RETAINED` (Tarefa 11), `PIX_WITHDRAWAL`; saque com `WithdrawalStatus` `PROCESSING` / `PAID` (o simulado já nasce `PAID`).
   - `JobCompletionService`: `void finish(UUID professionalId, UUID jobId)` (IN_PROGRESS → AWAITING_CONFIRMATION, notifica o contratante), `void confirm(UUID clientId, UUID jobId)` (AWAITING_CONFIRMATION → COMPLETED; `PaymentService.release`; `WalletService.credit(professionalId, net, jobId, JOB_PAYMENT)`), `int autoConfirmExpired()` (só AWAITING_CONFIRMATION com `finishedAt` há 24 h ou mais; DISPUTED nunca é confirmado sozinho).
   - `WalletService`: `void credit(UUID userId, BigDecimal amount, UUID jobId, EntryType type)`, `BigDecimal balance(UUID userId)`, `List<WalletEntry> entries(UUID userId)`, `void withdraw(UUID userId, BigDecimal amount)` (valor > 0 e ≤ saldo; senão 422 `"Saldo insuficiente"` / `"Informe um valor maior que zero"`; registra o Pix simulado no log).
   - Endpoints: `POST /api/jobs/{id}/finish` → 204; `POST /api/jobs/{id}/confirm` → 204; `GET /api/wallet` → `{ balance, entries }`; `POST /api/wallet/withdraw` `{ amount }` → 204.
@@ -401,7 +402,7 @@ O backoffice e o app mobile terão planos próprios depois que este estiver pron
 - Consome: `JobService`, `CheckinService`, `PaymentService`, `WalletService`, `DisputeService`, `ReportService`, `ReviewService`.
 - Produz:
   - `GET /api/admin/jobs?status=&page=` → página de `AdminJobSummary(id, title, category, neighborhood, status, clientName, professionalName, applicantsCount, price, startsAt)`; `status` também aceita `IN_PROGRESS_ANY` = IN_PROGRESS, AWAITING_CONFIRMATION ou DISPUTED (a etiqueta "em andamento" do backoffice). `GET /api/admin/jobs/{id}` → `AdminJobDetail` (contratante, profissional, horário/local/método/URL da foto da chegada, situação e valores do pagamento, contestação, as duas avaliações).
-  - `GET /api/admin/payments?type=held|released|refund|withdrawal&page=` → página de `AdminPaymentEntry(Instant at, String type, UUID jobId /*nulo nos saques*/, UUID userId, BigDecimal amount, BigDecimal commission /*só nas liberações*/, String status)`, mais recente primeiro, e os totais do mês por tipo.
+  - `GET /api/admin/payments?type=held|released|refund|withdrawal&page=` → página de `AdminPaymentEntry(Instant at, AdminPaymentType type /*HELD, RELEASED, REFUND, WITHDRAWAL*/, String jobCode, UUID jobId /*nulo nos saques*/, UUID userId, BigDecimal amount, BigDecimal commission /*só nas liberações*/, String status)`, mais recente primeiro, e os totais do mês por tipo.
   - `GET /api/admin/pending` → `PendingSummary(long signUpsToReview, long openSevereReports, long openReports, long openDisputes, List<AutomaticSuspensionView> automaticSuspensionsAwaitingDecision)`.
 
 - [ ] **Passo 1: Escrever os testes que falham**
