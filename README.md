@@ -35,6 +35,15 @@ export TESTCONTAINERS_RYUK_DISABLED=true
 mvn test
 ```
 
+Sem Docker nem Podman, os testes de integração podem usar um PostgreSQL já instalado. Defina as três variáveis abaixo e o Testcontainers não é usado (os testes geram dados aleatórios, então o banco pode ser reaproveitado entre execuções):
+
+```bash
+export TEST_DB_URL=jdbc:postgresql://localhost:5432/bicoja
+export TEST_DB_USER=bicoja
+export TEST_DB_PASSWORD=bicoja
+mvn test
+```
+
 ## Configuração
 
 | Variável | Padrão | O que é |
