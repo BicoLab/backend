@@ -21,10 +21,11 @@ O backoffice e o app mobile terão planos próprios depois que este estiver pron
 - IDs são `UUID`; dinheiro é `BigDecimal` com escala 2 (`numeric(12,2)`); instantes são `Instant` / `timestamptz`; o `Clock` da aplicação usa o fuso `America/Cuiaba`.
 - O schema só muda por migrações Flyway em `src/main/resources/db/migration`; `spring.jpa.hibernate.ddl-auto=validate`.
 - Todos os endpoints ficam em `/api`; os erros sempre seguem `ApiError(String message, Map<String,String> fields)`.
+- **Contrato da API:** `docs/API.md` define os nomes e formatos de toda requisição e resposta, e o backoffice e o app mobile se apoiam nele. Se ele divergir das Interfaces deste plano, vale o `API.md`; mudar um endpoint exige atualizar os dois no mesmo commit, com a mensagem começando por `api:`.
 - Chaves de configuração: `bicoja.jwt.secret`, `bicoja.jwt.ttl` (padrão `7d`), `bicoja.uploads-dir` (padrão `./data/uploads`), `bicoja.commission-rate` (padrão `0.05`), `bicoja.cors.allowed-origins` (padrão `http://localhost:5173`).
 - Números do negócio (copiados da especificação): idade mínima 18 anos; chegada aceita automaticamente a até 100 m; foto obrigatória até 300 m; recusada acima de 300 m; foto aceita automaticamente depois de 15 min; conclusão confirmada automaticamente depois de 24 h; a janela de chegada abre 1 h antes do início e fecha no prazo; envio só de JPEG/PNG, no máximo 5 MB; comissão de 5%; Pix válido por 30 min; reembolso no cancelamento: mais de 6 h antes → 100%, de 2 h a 6 h → 90%, menos de 2 h → 80%, depois da chegada → 50%; contestação até 24 h depois da conclusão; suspensão de 7 dias, 30 dias ou sem prazo.
 - Termos na interface: "contratante" e "profissional", nunca "empregador/empregado".
-- **Git (regra do Rafael):** todo passo "Commit" significa: mostrar ao Rafael os arquivos e a mensagem, e só fazer o commit depois do OK dele. Push só com o OK dele, a cada vez.
+- **Git (fluxo do Rafael para a BicoLab):** cada tarefa tem seu próprio branch, criado a partir de `development` (por exemplo `feat/03-documents`), com o commit da tarefa. O branch entra em `development` (`git merge --no-ff`), os testes rodam em `development` e, com tudo passando, `development` entra em `main`, que é a versão de release. Os pushes vão para a BicoLab. Integração com API externa (pagamento de verdade, Serpro, SMS etc.) só quando o Rafael avisar.
 - Todo teste de integração estende `IntegrationTest` (Tarefa 1) e precisa do Docker (ou Podman) rodando.
 
 ## Pontos de atenção na revisão
