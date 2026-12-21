@@ -33,7 +33,11 @@ Este arquivo é o **contrato** entre o backend, o backoffice e o app mobile. O b
 | `ReportStatus` / `ReportDecision` | `OPEN`, `CLOSED` / `WARN`, `SUSPEND_7_DAYS`, `SUSPEND_30_DAYS`, `CLOSE_ACCOUNT`, `REVOKE`, `ARCHIVE` |
 | `SuspensionOrigin` | `AUTOMATIC`, `ADMIN` |
 | `WalletEntryType` | `JOB_PAYMENT`, `CANCELLATION_RETAINED`, `PIX_WITHDRAWAL` |
+| `WithdrawalStatus` | `PROCESSING` "Em processamento", `PAID` "Pago" (o saque simulado já nasce `PAID`) |
+| `AdminPaymentType` | `HELD` "Pagamento guardado", `RELEASED` "Liberado ao profissional", `REFUND` "Reembolso por Pix", `WITHDRAWAL` "Saque por Pix" |
 | `DayOfWeek` | `MONDAY` … `SUNDAY` |
+
+Códigos curtos para a equipe: pedidos, denúncias e contestações têm, além do `id`, um `code` legível que o painel mostra e a equipe usa para conversar: pedido `S-20481`, denúncia `D-118`, contestação `C-031`. O número vem de uma sequência do banco por tipo (pedidos começam em 20001, denúncias em 101, contestações em 1, com pelo menos três dígitos: `C-001`), nunca se repete e não muda.
 
 Etiquetas de situação do pedido na interface: `OPEN` → "Aberto", `HIRED` → "Contratado", `IN_PROGRESS`, `AWAITING_CONFIRMATION` e `DISPUTED` → "Em andamento", `COMPLETED` → "Concluído", `CANCELED` → "Cancelado".
 
@@ -53,7 +57,7 @@ Etiquetas de situação do pedido na interface: `OPEN` → "Aberto", `HIRED` →
 { "average": 4.9, "count": 23, "completedJobs": 23 }
 
 // JobSummary
-{ "id": "uuid", "title": "Pintura do muro da frente", "category": { "slug": "pintura", "name": "Pintura" },
+{ "id": "uuid", "code": "S-20512", "title": "Pintura do muro da frente", "category": { "slug": "pintura", "name": "Pintura" },
   "neighborhood": "Popular", "startsAt": "…", "deadlineAt": "…", "price": 220.00, "status": "OPEN" }
 
 // JobDetail = JobSummary +
@@ -140,7 +144,7 @@ O app consulta `messages?after=<sentAt da última>` a cada **5 segundos** com a 
 
 | Método e caminho | Corpo | Resposta | Tarefa |
 | --- | --- | --- | --- |
-| `GET /wallet` | | `{ balance, entries: [{ id, type: WalletEntryType, amount, jobId, status, at }] }` | 10 |
+| `GET /wallet` | | `{ balance, entries: [{ id, type: WalletEntryType, amount, jobId, status, at }] }`; `status` é `WithdrawalStatus` nos saques e `null` nos outros lançamentos | 10 |
 | `POST /wallet/withdraw` | `{ amount }` | `204`; `422` "Saldo insuficiente" / "Informe um valor maior que zero" | 10 |
 
 ### Demo (só no perfil `dev`)
@@ -153,19 +157,19 @@ O app consulta `messages?after=<sentAt da última>` a cada **5 segundos** com a 
 
 | Método e caminho | Corpo | Resposta | Tarefa |
 | --- | --- | --- | --- |
-| `GET /admin/pending` | | `{ signUpsToReview, openSevereReports, openReports, openDisputes, automaticSuspensionsAwaitingDecision: [{ reportId, user: { id, name }, reason, since }] }` | 15 |
-| `GET /admin/users?status=&works=&page=` | | página de `{ id, name, cpf, status, age, canWork, neighborhood, createdAt, documentsSentAt }` | 4 (`works` na 5) |
+| `GET /admin/pending` | | `{ signUpsToReview, openSevereReports, openReports, openDisputes, automaticSuspensionsAwaitingDecision: [{ reportId, reportCode, user: { id, name }, reason, since }] }`. Os "casos objetivos" do protótipo (por exemplo, falta do profissional com reembolso automático) ainda não são regra decidida (DESIGN.md, seção 10); até lá, o painel mostra as contestações abertas nesse bloco | 15 |
+| `GET /admin/users?status=&works=&page=` | | página de `{ id, name, cpf, status, age, canWork, neighborhood, createdAt, documentsSentAt, documentType: "RG" \| "CNH" \| null, skills: [name], asProfessional: RatingSummary, asClient: RatingSummary, completedJobs, suspended, suspension }` — `completedJobs` soma os serviços concluídos como contratante e como profissional; `suspended` é `true` com suspensão vigente, e `suspension` traz `{ reason, endsAt }` ou `null` | 4 (`skills` e `works` na 5, notas e `completedJobs` na 13, `suspended`/`suspension` na 14) |
 | `GET /admin/users/{id}` | | `{ id, name, cpf, birthDate, age, phone, email, address: Address, status, rejectionReason, canWork, skills: [name], createdAt, documents: [{ type, fileKey, uploadedAt }], asProfessional: RatingSummary, asClient: RatingSummary, suspension }` | 4 (notas na 13) |
 | `POST /admin/users/{id}/approve` | | `204`; `409` "Este cadastro não está aguardando conferência" | 4 |
 | `POST /admin/users/{id}/reject` | `{ reason }` | `204`; `400` sem motivo | 4 |
 | `POST /admin/users/{id}/suspend` | `{ days: 7 \| 30 \| 0, reason }` (0 = sem prazo) | `201`; `400` "Escreva o motivo. A pessoa recebe esse texto." | 14 |
 | `GET /admin/suspensions` | | `[{ id, user: { id, name }, reason, startsAt, endsAt, origin: SuspensionOrigin, createdBy: { name } \| null }]` | 14 |
 | `POST /admin/suspensions/{id}/revoke` | | `204` | 14 |
-| `GET /admin/reports?status=&page=` | | página de `{ id, reported: { id, name, role }, reporter: { id, name }, reason, severity, jobId, jobTitle, createdAt, status, automaticSuspension: boolean }` | 14 |
+| `GET /admin/reports?status=&page=` | | página de `{ id, code, reported: { id, name, role }, reporter: { id, name }, reason, severity, jobId, jobCode, jobTitle, createdAt, status, automaticSuspension: boolean }` | 14 |
 | `GET /admin/reports/{id}` | | o resumo + `{ description, reportedHistory: { previousReports, completedJobs, rating }, decision, decidedBy }` | 14 |
 | `POST /admin/reports/{id}/decide` | `{ decision: ReportDecision }` | `204`; `400` decisão incompatível com a gravidade | 14 |
-| `GET /admin/disputes?status=&page=` | | página de `{ id, jobId, jobTitle, reason, description, professionalResponse, status, decision, createdAt }` | 12 |
+| `GET /admin/disputes?status=&page=` | | página de `{ id, code, jobId, jobCode, jobTitle, reason, description, professionalResponse, status, decision, createdAt }` | 12 |
 | `POST /admin/disputes/{id}/decide` | `{ decision: DisputeDecision, note }` | `204` | 12 |
-| `GET /admin/jobs?status=&page=` | `status` aceita `IN_PROGRESS_ANY` | página de `{ id, title, category, neighborhood, status, clientName, professionalName, applicantsCount, price, startsAt }` | 15 |
+| `GET /admin/jobs?status=&page=` | `status` aceita `IN_PROGRESS_ANY` | página de `{ id, code, title, category, neighborhood, status, clientName, professionalName, applicantsCount, price, startsAt }` | 15 |
 | `GET /admin/jobs/{id}` | | `JobDetail` completo (com `payment`, `checkin`, `dispute`) + `{ reviews: [...] }` | 15 |
-| `GET /admin/payments?type=held\|released\|refund\|withdrawal&page=` | | página de `{ at, type, jobId, user: { id, name }, amount, commission, status }` + `totals: { held, released, refunded, withdrawn, commission }` do mês | 15 |
+| `GET /admin/payments?type=held\|released\|refund\|withdrawal&page=` | | página de `{ at, type: AdminPaymentType, jobId, jobCode, user: { id, name }, amount, commission, status }` — `jobId`/`jobCode` são `null` nos saques; `commission` só aparece em `RELEASED`; `status` é `PaymentStatus` (`HELD`, `RELEASED`, `REFUNDED` ou `PARTIALLY_REFUNDED`) nos pagamentos e `WithdrawalStatus` nos saques + `totals: { held, released, refunded, withdrawn, commission }` do mês | 15 |
