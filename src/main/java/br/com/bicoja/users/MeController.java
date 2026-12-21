@@ -18,6 +18,8 @@ public class MeController {
 
     @GetMapping
     public MeResponse me() {
-        return MeResponse.of(userService.get(CurrentUser.id()), false);
+        User user = userService.get(CurrentUser.id());
+
+        return MeResponse.of(user, userService.canUseApp(user), false);
     }
 }

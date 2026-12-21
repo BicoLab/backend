@@ -5,11 +5,27 @@ import br.com.bicoja.users.UserStatus;
 
 import java.util.UUID;
 
-public record MeResponse(UUID id, String name, String email, String phone, UserStatus status,
-                         String rejectionReason, boolean canWork, boolean admin) {
+public record MeResponse(
+        UUID id,
 
-    public static MeResponse of(User user, boolean canWork) {
+        String name,
+
+        String email,
+
+        String phone,
+
+        UserStatus status,
+
+        String rejectionReason,
+
+        boolean canUseApp,
+
+        boolean canWork,
+
+        boolean admin) {
+
+    public static MeResponse of(User user, boolean canUseApp, boolean canWork) {
         return new MeResponse(user.getId(), user.getName(), user.getEmail(), user.getPhone(),
-                user.getStatus(), user.getRejectionReason(), canWork, user.isAdmin());
+                user.getStatus(), user.getRejectionReason(), canUseApp, canWork, user.isAdmin());
     }
 }

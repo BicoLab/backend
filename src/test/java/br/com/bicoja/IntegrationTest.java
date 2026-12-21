@@ -1,13 +1,18 @@
 package br.com.bicoja;
 
+import com.jayway.jsonpath.JsonPath;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Base class for tests that run the whole app against a real PostgreSQL.
@@ -39,6 +44,28 @@ public abstract class IntegrationTest {
             registry.add("spring.datasource.username", POSTGRES::getUsername);
             registry.add("spring.datasource.password", POSTGRES::getPassword);
         }
+    }
+
+    /** Signs up a new user (status PENDING_DOCUMENTS) through the API and returns their token. */
+    protected String registerAndLogin(String email) throws Exception {
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(TestData.registerJson(email, TestData.cpf())))
+                .andExpect(status().isCreated());
+
+        return login(email);
+    }
+
+    protected String login(String email) throws Exception {
+        String body = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, TestData.PASSWORD)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        return JsonPath.read(body, "$.token");
+    }
+
+    protected static String bearer(String token) {
+        return "Bearer " + token;
     }
 
     private static PostgreSQLContainer startContainer() {
