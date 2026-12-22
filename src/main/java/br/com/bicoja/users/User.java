@@ -69,7 +69,11 @@ public class User {
     public String getRejectionReason() { return rejectionReason; }
     public Instant getCreatedAt() { return createdAt; }
 
-    public boolean isApproved() {
-        return status == UserStatus.APPROVED;
+    /** Documents complete: the account can use the app while the team reviews it (automatic approval). */
+    void documentsSent() {
+        if (status == UserStatus.PENDING_DOCUMENTS || status == UserStatus.REJECTED) {
+            status = UserStatus.PENDING_REVIEW;
+            rejectionReason = null;
+        }
     }
 }

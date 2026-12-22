@@ -25,7 +25,7 @@ public class AuthController {
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public MeResponse register(@Valid @RequestBody RegisterRequest request) {
-        return MeResponse.of(userService.register(request), false);
+        return MeResponse.of(userService.register(request), false, false);
     }
 
     @PostMapping("/login")

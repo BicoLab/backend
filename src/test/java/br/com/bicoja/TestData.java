@@ -7,7 +7,40 @@ import java.util.concurrent.ThreadLocalRandom;
 /** Random but valid data, so tests sharing one database never collide. */
 public final class TestData {
 
+    public static final String PASSWORD = "senha-segura-123";
+
+    private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+    private static final byte[] JPEG_SIGNATURE = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0};
+
     private TestData() {
+    }
+
+    /** Bytes that start like a PNG file (only the signature is checked by the app). */
+    public static byte[] png() {
+        return withSignature(PNG_SIGNATURE, 256);
+    }
+
+    public static byte[] jpeg() {
+        return withSignature(JPEG_SIGNATURE, 256);
+    }
+
+    public static byte[] pdf() {
+        return withSignature("%PDF-1.7".getBytes(), 256);
+    }
+
+    /** A PNG one byte bigger than the 5 MB limit. */
+    public static byte[] pngOver5mb() {
+        return withSignature(PNG_SIGNATURE, 5 * 1024 * 1024 + 1);
+    }
+
+    private static byte[] withSignature(byte[] signature, int size) {
+        byte[] bytes = new byte[size];
+        System.arraycopy(signature, 0, bytes, 0, signature.length);
+        for (int i = signature.length; i < size; i++) {
+            bytes[i] = (byte) i;
+        }
+
+        return bytes;
     }
 
     public static String email() {
@@ -52,7 +85,7 @@ public final class TestData {
                   "birthDate": "%s",
                   "phone": "65999887766",
                   "email": "%s",
-                  "password": "senha-segura-123",
+                  "password": "%s",
                   "address": {
                     "cep": "78043000",
                     "street": "Avenida Fernando Corrêa da Costa",
@@ -63,7 +96,7 @@ public final class TestData {
                     "state": "MT"
                   }
                 }
-                """.formatted(cpf, birthDate, email);
+                """.formatted(cpf, birthDate, email, PASSWORD);
     }
 
     public static String registerJson(String email, String cpf) {

@@ -69,13 +69,23 @@ public class UserService {
         return users.findById(id).orElseThrow(() -> ApiException.notFound("Usuário não encontrado"));
     }
 
+    /** The user may act in the app (post, apply, be hired); otherwise 403 with the reason. */
     @Transactional(readOnly = true)
-    public User requireApproved(UUID id) {
+    public User requireActive(UUID id) {
         User user = get(id);
-        if (!user.isApproved()) {
-            throw ApiException.forbidden("Seu cadastro ainda não foi aprovado");
+        switch (user.getStatus()) {
+            case PENDING_DOCUMENTS -> throw ApiException.forbidden("Envie seu documento e sua selfie para usar o app");
+            case REJECTED -> throw ApiException.forbidden(
+                    "Seu cadastro foi devolvido. Veja o motivo e envie os documentos de novo");
+            case PENDING_REVIEW, APPROVED -> {
+            }
         }
+
         return user;
+    }
+
+    public boolean canUseApp(User user) {
+        return user.getStatus() == UserStatus.PENDING_REVIEW || user.getStatus() == UserStatus.APPROVED;
     }
 
     static int ageOn(LocalDate birthDate, LocalDate today) {
