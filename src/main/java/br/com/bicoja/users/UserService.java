@@ -110,12 +110,16 @@ public class UserService {
         user.reject(reason.trim());
     }
 
-    /** Non-admin users for the back office; {@code works} is ignored until professional profiles exist. */
+    /** Links the social networks (link or user name); a blank value removes the link. */
+    @Transactional
+    public void updateSocial(UUID userId, String linkedin, String instagram) {
+        get(userId).linkSocial(SocialHandles.linkedin(linkedin), SocialHandles.instagram(instagram));
+    }
+
+    /** Non-admin users for the back office; null filters are ignored. */
     @Transactional(readOnly = true)
     public Page<User> search(UserStatus status, Boolean works, Pageable pageable) {
-        return status == null
-                ? users.findByAdminFalse(pageable)
-                : users.findByAdminFalseAndStatus(status, pageable);
+        return users.search(status, works, pageable);
     }
 
     public boolean canUseApp(User user) {
