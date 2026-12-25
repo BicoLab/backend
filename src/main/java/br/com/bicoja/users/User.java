@@ -37,6 +37,8 @@ public class User {
 
     private String rejectionReason;
     private Instant createdAt;
+    private String linkedinUser;
+    private String instagramUser;
 
     protected User() {
     }
@@ -68,6 +70,14 @@ public class User {
     public UserStatus getStatus() { return status; }
     public String getRejectionReason() { return rejectionReason; }
     public Instant getCreatedAt() { return createdAt; }
+    public String getLinkedinUser() { return linkedinUser; }
+    public String getInstagramUser() { return instagramUser; }
+
+    /** Only the user names, already validated; null means not linked. */
+    void linkSocial(String linkedinUser, String instagramUser) {
+        this.linkedinUser = linkedinUser;
+        this.instagramUser = instagramUser;
+    }
 
     /** Documents complete: the account can use the app while the team reviews it (automatic approval). */
     void documentsSent() {

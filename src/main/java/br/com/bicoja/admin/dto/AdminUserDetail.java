@@ -2,6 +2,7 @@ package br.com.bicoja.admin.dto;
 
 import br.com.bicoja.users.UserStatus;
 import br.com.bicoja.users.dto.AddressDto;
+import br.com.bicoja.users.dto.RatingSummary;
 
 import java.time.Instant;
 import java.time.LocalDate;

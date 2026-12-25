@@ -1,4 +1,4 @@
-package br.com.bicoja.admin.dto;
+package br.com.bicoja.users.dto;
 
 import java.math.BigDecimal;
 
