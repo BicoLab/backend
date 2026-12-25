@@ -76,4 +76,16 @@ public class User {
             rejectionReason = null;
         }
     }
+
+    /** The team checked the documents. */
+    void approve() {
+        status = UserStatus.APPROVED;
+        rejectionReason = null;
+    }
+
+    /** The team sent the sign-up back; the user must resend the documents. */
+    void reject(String reason) {
+        status = UserStatus.REJECTED;
+        rejectionReason = reason;
+    }
 }
