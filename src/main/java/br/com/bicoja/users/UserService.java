@@ -3,6 +3,8 @@ package br.com.bicoja.users;
 import br.com.bicoja.shared.error.ApiException;
 import br.com.bicoja.shared.security.JwtService;
 import br.com.bicoja.users.dto.RegisterRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -77,6 +79,7 @@ public class UserService {
             case PENDING_DOCUMENTS -> throw ApiException.forbidden("Envie seu documento e sua selfie para usar o app");
             case REJECTED -> throw ApiException.forbidden(
                     "Seu cadastro foi devolvido. Veja o motivo e envie os documentos de novo");
+            case CLOSED -> throw ApiException.forbidden("Esta conta foi encerrada");
             case PENDING_REVIEW, APPROVED -> {
             }
         }
@@ -84,11 +87,42 @@ public class UserService {
         return user;
     }
 
+    /** The team confirms the documents of an account waiting for review. */
+    @Transactional
+    public void approve(UUID userId) {
+        User user = get(userId);
+        if (user.getStatus() != UserStatus.PENDING_REVIEW) {
+            throw ApiException.conflict("Este cadastro não está aguardando conferência");
+        }
+        user.approve();
+    }
+
+    /** The team sends the sign-up back with a reason the person will read. */
+    @Transactional
+    public void reject(UUID userId, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw ApiException.badRequest("Escreva o motivo. A pessoa recebe esse texto.");
+        }
+        User user = get(userId);
+        if (user.getStatus() != UserStatus.PENDING_REVIEW && user.getStatus() != UserStatus.APPROVED) {
+            throw ApiException.conflict("Este cadastro não pode ser devolvido agora");
+        }
+        user.reject(reason.trim());
+    }
+
+    /** Non-admin users for the back office; {@code works} is ignored until professional profiles exist. */
+    @Transactional(readOnly = true)
+    public Page<User> search(UserStatus status, Boolean works, Pageable pageable) {
+        return status == null
+                ? users.findByAdminFalse(pageable)
+                : users.findByAdminFalseAndStatus(status, pageable);
+    }
+
     public boolean canUseApp(User user) {
         return user.getStatus() == UserStatus.PENDING_REVIEW || user.getStatus() == UserStatus.APPROVED;
     }
 
-    static int ageOn(LocalDate birthDate, LocalDate today) {
+    public static int ageOn(LocalDate birthDate, LocalDate today) {
         return Period.between(birthDate, today).getYears();
     }
 

@@ -6,5 +6,8 @@ public enum UserStatus {
     /** Documents sent, waiting for an admin. */
     PENDING_REVIEW,
     APPROVED,
-    REJECTED
+    /** The team sent the sign-up back with a reason; the user cannot use the app until they resend the documents. */
+    REJECTED,
+    /** Account closed after a severe report; the CPF stays registered. */
+    CLOSED
 }

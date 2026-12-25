@@ -7,6 +7,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,6 +47,12 @@ public class DocumentService {
     @Transactional(readOnly = true)
     public List<UserDocument> list(UUID userId) {
         return documents.findByUserIdOrderByType(userId);
+    }
+
+    /** The documents of several users in one query, for list screens. */
+    @Transactional(readOnly = true)
+    public List<UserDocument> listFor(Collection<UUID> userIds) {
+        return documents.findByUserIdIn(userIds);
     }
 
     @Transactional(readOnly = true)

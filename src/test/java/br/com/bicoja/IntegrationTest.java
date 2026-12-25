@@ -2,7 +2,10 @@ package br.com.bicoja;
 
 import com.jayway.jsonpath.JsonPath;
 import org.springframework.beans.factory.annotation.Autowired;
+import br.com.bicoja.users.UserStatus;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -10,6 +13,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+
+import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -33,6 +38,12 @@ public abstract class IntegrationTest {
     @Autowired
     protected MockMvc mvc;
 
+    @Autowired
+    protected JdbcTemplate db;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
         if (POSTGRES == null) {
@@ -53,6 +64,40 @@ public abstract class IntegrationTest {
                 .andExpect(status().isCreated());
 
         return login(email);
+    }
+
+    /** Inserts an administrator straight into the database and returns their token. */
+    protected String adminToken() throws Exception {
+        String email = TestData.email();
+        insertUser(email, UserStatus.APPROVED, true);
+
+        return login(email);
+    }
+
+    /** Inserts an APPROVED user straight into the database and returns their token. */
+    protected String activeUserToken(String email) throws Exception {
+        return userTokenWithStatus(email, UserStatus.APPROVED);
+    }
+
+    protected String userTokenWithStatus(String email, UserStatus status) throws Exception {
+        insertUser(email, status, false);
+
+        return login(email);
+    }
+
+    /** Inserts a user with a random CPF and returns their id. */
+    protected UUID insertUser(String email, UserStatus status, boolean admin) {
+        UUID id = UUID.randomUUID();
+        db.update("""
+                insert into users (id, is_admin, name, cpf, birth_date, phone, email, password_hash,
+                    address_cep, address_street, address_number, address_neighborhood, address_city, address_state,
+                    status, created_at)
+                values (?, ?, 'Maria Aparecida Souza', ?, '1990-05-20', '65999887766', ?, ?,
+                    '78043000', 'Avenida Fernando Corrêa da Costa', '1200', 'Boa Esperança', 'Cuiabá', 'MT',
+                    ?, now())
+                """, id, admin, TestData.cpf(), email, passwordEncoder.encode(TestData.PASSWORD), status.name());
+
+        return id;
     }
 
     protected String login(String email) throws Exception {
