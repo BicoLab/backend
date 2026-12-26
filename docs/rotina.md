@@ -9,3 +9,4 @@ proximo: backoffice
 - 2026-12-23: mobile, Tarefa 1 (projeto, tema e componentes básicos), branch inacabado terminado e enviado para `main`; falta conferir no celular.
 - 2026-12-24: backend, Tarefa 4 (conferência dos cadastros pelo administrador), concluída e enviada para `main`.
 - 2026-12-25 (manhã): backend, Tarefa 5 (categorias, perfil profissional e perfil público), concluída e enviada para `main`. Na Tarefa 8, corrigir `bicoja.commission-rate` de `0.10` para `0.05` no `application.yml`.
+- 2026-12-26 (manhã): backend, Tarefa 6 (pedidos, busca por proximidade e notificações), concluída e enviada para `main`. Sem registro dos turnos da tarde e da noite de 25/12.
