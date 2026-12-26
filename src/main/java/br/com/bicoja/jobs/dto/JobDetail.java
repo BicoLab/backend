@@ -1,0 +1,53 @@
+package br.com.bicoja.jobs.dto;
+
+import br.com.bicoja.jobs.Job;
+import br.com.bicoja.jobs.JobRole;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
+
+import java.util.List;
+
+public record JobDetail(
+        @JsonUnwrapped
+        JobSummary summary,
+
+        String description,
+
+        List<String> tasks,
+
+        double lat,
+
+        double lng,
+
+        /** Null for a professional who was not hired. */
+        String addressText,
+
+        PersonRef client,
+
+        PersonRef hiredProfessional,
+
+        /** The other side's phone, only after the payment. */
+        String counterpartPhone,
+
+        JobRole myRole,
+
+        /** Always null until applications exist (task 7). */
+        Object myApplication,
+
+        /** Always null until payments exist (task 8). */
+        Object payment,
+
+        /** Always null until check-ins exist (task 9). */
+        Object checkin,
+
+        /** Always null until disputes exist (task 12). */
+        Object dispute,
+
+        /** Always zero until applications exist (task 7). */
+        int applicantsCount) {
+
+    public static JobDetail of(Job job, JobRole myRole, String addressText, PersonRef client,
+                               PersonRef hiredProfessional, String counterpartPhone) {
+        return new JobDetail(JobSummary.from(job), job.getDescription(), job.getTasks(), job.getLat(), job.getLng(),
+                addressText, client, hiredProfessional, counterpartPhone, myRole, null, null, null, null, 0);
+    }
+}

@@ -7,6 +7,7 @@ import br.com.bicoja.users.dto.ProfessionalProfileRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -60,5 +61,11 @@ public class ProfessionalProfileService {
     @Transactional(readOnly = true)
     public boolean canWork(UUID userId) {
         return profiles.existsById(userId);
+    }
+
+    /** Ids of the active professionals who can take a service of this category, day and place. */
+    @Transactional(readOnly = true)
+    public List<UUID> findMatching(String categorySlug, DayOfWeek day, double lat, double lng) {
+        return profiles.findMatching(categorySlug, day.name(), lat, lng);
     }
 }
