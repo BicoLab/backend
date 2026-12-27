@@ -1,5 +1,6 @@
 package br.com.bicoja.jobs.dto;
 
+import br.com.bicoja.applications.dto.ApplicationRef;
 import br.com.bicoja.jobs.Job;
 import br.com.bicoja.jobs.JobRole;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
@@ -30,8 +31,8 @@ public record JobDetail(
 
         JobRole myRole,
 
-        /** Always null until applications exist (task 7). */
-        Object myApplication,
+        /** Null when the person did not apply to this job. */
+        ApplicationRef myApplication,
 
         /** Always null until payments exist (task 8). */
         Object payment,
@@ -42,12 +43,13 @@ public record JobDetail(
         /** Always null until disputes exist (task 12). */
         Object dispute,
 
-        /** Always zero until applications exist (task 7). */
         int applicantsCount) {
 
     public static JobDetail of(Job job, JobRole myRole, String addressText, PersonRef client,
-                               PersonRef hiredProfessional, String counterpartPhone) {
+                               PersonRef hiredProfessional, String counterpartPhone,
+                               ApplicationRef myApplication, int applicantsCount) {
         return new JobDetail(JobSummary.from(job), job.getDescription(), job.getTasks(), job.getLat(), job.getLng(),
-                addressText, client, hiredProfessional, counterpartPhone, myRole, null, null, null, null, 0);
+                addressText, client, hiredProfessional, counterpartPhone, myRole, myApplication, null, null, null,
+                applicantsCount);
     }
 }

@@ -22,7 +22,6 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -224,10 +223,6 @@ class ProfessionalProfileIT extends IntegrationTest {
     @Test
     void putSocial_invalidName_returns400() throws Exception {
         putSocial(activeUserToken(TestData.email()), "jo", "maria").andExpect(status().isBadRequest());
-    }
-
-    private ResultActions getAs(String token, String path) throws Exception {
-        return mvc.perform(get(path).header("Authorization", bearer(token)));
     }
 
     private ResultActions putProfile(String token, String skills, String days, int radiusKm) throws Exception {

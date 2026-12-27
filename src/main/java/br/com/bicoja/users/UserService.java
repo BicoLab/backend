@@ -14,6 +14,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
+import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -69,6 +71,12 @@ public class UserService {
     @Transactional(readOnly = true)
     public User get(UUID id) {
         return users.findById(id).orElseThrow(() -> ApiException.notFound("Usuário não encontrado"));
+    }
+
+    /** Several users at once, for list screens. */
+    @Transactional(readOnly = true)
+    public List<User> listByIds(Collection<UUID> ids) {
+        return users.findAllById(ids);
     }
 
     /** The user may act in the app (post, apply, be hired); otherwise 403 with the reason. */
