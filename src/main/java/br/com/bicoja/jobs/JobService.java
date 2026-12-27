@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -63,6 +64,12 @@ public class JobService {
     @Transactional(readOnly = true)
     public Job get(UUID jobId) {
         return jobs.findById(jobId).orElseThrow(() -> ApiException.notFound("Pedido não encontrado"));
+    }
+
+    /** Several jobs at once, for list screens. */
+    @Transactional(readOnly = true)
+    public List<Job> listByIds(Collection<UUID> jobIds) {
+        return jobs.findAllById(jobIds);
     }
 
     /** The two sides always see the job; other professionals only while it is open. */

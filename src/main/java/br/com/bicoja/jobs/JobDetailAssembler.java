@@ -1,5 +1,7 @@
 package br.com.bicoja.jobs;
 
+import br.com.bicoja.applications.ApplicationService;
+import br.com.bicoja.applications.dto.ApplicationRef;
 import br.com.bicoja.jobs.dto.JobDetail;
 import br.com.bicoja.jobs.dto.PersonRef;
 import br.com.bicoja.users.User;
@@ -13,9 +15,11 @@ import java.util.UUID;
 public class JobDetailAssembler {
 
     private final UserService userService;
+    private final ApplicationService applicationService;
 
-    public JobDetailAssembler(UserService userService) {
+    public JobDetailAssembler(UserService userService, ApplicationService applicationService) {
         this.userService = userService;
+        this.applicationService = applicationService;
     }
 
     public JobDetail assemble(Job job, UUID viewerId) {
@@ -34,6 +38,8 @@ public class JobDetailAssembler {
                 seesAddress ? job.getAddressText() : null,
                 PersonRef.from(client),
                 hired == null ? null : PersonRef.from(hired),
-                unlocked && counterpart != null ? counterpart.getPhone() : null);
+                unlocked && counterpart != null ? counterpart.getPhone() : null,
+                applicationService.find(job.getId(), viewerId).map(ApplicationRef::from).orElse(null),
+                applicationService.countFor(job.getId()));
     }
 }

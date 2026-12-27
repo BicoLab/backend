@@ -111,6 +111,11 @@ public class Job {
         return userId.equals(hiredProfessionalId) ? JobRole.PROFESSIONAL : JobRole.VIEWER;
     }
 
+    /** Whether this professional was hired and paid for, so the two sides may exchange contacts. */
+    public boolean contactUnlockedFor(UUID professionalId) {
+        return professionalId.equals(hiredProfessionalId) && status.contactUnlocked();
+    }
+
     /** Changes the status and records when it happened. */
     void moveTo(JobStatus to, Instant at) {
         status = to;

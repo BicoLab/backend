@@ -12,11 +12,16 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -107,6 +112,64 @@ public abstract class IntegrationTest {
                 .andReturn().getResponse().getContentAsString();
 
         return JsonPath.read(body, "$.token");
+    }
+
+    protected ResultActions getAs(String token, String path) throws Exception {
+        return mvc.perform(get(path).header("Authorization", bearer(token)));
+    }
+
+    protected ResultActions postAs(String token, String path, String body) throws Exception {
+        return mvc.perform(post(path).header("Authorization", bearer(token))
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    /** Gives the account a professional profile (painting, every day) in the center of Cuiabá. */
+    protected void addProfile(String token) throws Exception {
+        mvc.perform(put("/api/me/professional-profile").header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"skills":["pintura"],"radiusKm":10,"lat":-15.6,"lng":-56.1,
+                                 "availableDays":["MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY","SUNDAY"],
+                                 "bio":null}
+                                """))
+                .andExpect(status().isOk());
+    }
+
+    /** An APPROVED user who can apply to jobs. */
+    protected String professionalToken() throws Exception {
+        String token = activeUserToken(TestData.email());
+        addProfile(token);
+
+        return token;
+    }
+
+    /** Posts a job about 2.2 km from the place of {@link #addProfile} and returns its id. */
+    protected String openJob(String clientToken) throws Exception {
+        Instant start = Instant.now().plus(2, ChronoUnit.DAYS);
+        String body = postAs(clientToken, "/api/jobs", """
+                {"categorySlug":"pintura","title":"Pintura do muro da frente","description":"Muro de 12 metros",
+                 "tasks":[],"startsAt":"%s","deadlineAt":"%s","addressText":"Rua Rui Barbosa, 210",
+                 "neighborhood":"Popular","lat":-15.62,"lng":-56.1,"price":220}
+                """.formatted(start, start.plus(5, ChronoUnit.HOURS)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        return JsonPath.read(body, "$.id");
+    }
+
+    /** Applies to the job with a first message and returns the id of the conversation. */
+    protected String applyTo(String jobId, String professionalToken) throws Exception {
+        String body = postAs(professionalToken, "/api/jobs/" + jobId + "/apply", "{\"message\":\"Posso fazer sábado\"}")
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        return JsonPath.read(body, "$.conversationId");
+    }
+
+    /** The id of the account the token belongs to. */
+    protected UUID idOf(String token) throws Exception {
+        String body = getAs(token, "/api/me").andReturn().getResponse().getContentAsString();
+
+        return UUID.fromString(JsonPath.read(body, "$.id"));
     }
 
     protected static String bearer(String token) {
