@@ -116,6 +116,12 @@ public class Job {
         return professionalId.equals(hiredProfessionalId) && status.contactUnlocked();
     }
 
+    /** Assigns the professional whose hiring was paid for. */
+    void hire(UUID professionalId, Instant at) {
+        hiredProfessionalId = professionalId;
+        moveTo(JobStatus.HIRED, at);
+    }
+
     /** Changes the status and records when it happened. */
     void moveTo(JobStatus to, Instant at) {
         status = to;

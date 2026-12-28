@@ -44,4 +44,12 @@ public class JobApplication {
     public UUID getConversationId() { return conversationId; }
     public ApplicationStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
+
+    void accept() {
+        status = ApplicationStatus.ACCEPTED;
+    }
+
+    void reject() {
+        status = ApplicationStatus.REJECTED;
+    }
 }

@@ -3,6 +3,7 @@ package br.com.bicoja.jobs.dto;
 import br.com.bicoja.applications.dto.ApplicationRef;
 import br.com.bicoja.jobs.Job;
 import br.com.bicoja.jobs.JobRole;
+import br.com.bicoja.payments.dto.PaymentView;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 
 import java.util.List;
@@ -34,8 +35,8 @@ public record JobDetail(
         /** Null when the person did not apply to this job. */
         ApplicationRef myApplication,
 
-        /** Always null until payments exist (task 8). */
-        Object payment,
+        /** The latest charge, only for the client; null while nobody was chosen. */
+        PaymentView payment,
 
         /** Always null until check-ins exist (task 9). */
         Object checkin,
@@ -47,9 +48,9 @@ public record JobDetail(
 
     public static JobDetail of(Job job, JobRole myRole, String addressText, PersonRef client,
                                PersonRef hiredProfessional, String counterpartPhone,
-                               ApplicationRef myApplication, int applicantsCount) {
+                               ApplicationRef myApplication, PaymentView payment, int applicantsCount) {
         return new JobDetail(JobSummary.from(job), job.getDescription(), job.getTasks(), job.getLat(), job.getLng(),
-                addressText, client, hiredProfessional, counterpartPhone, myRole, myApplication, null, null, null,
+                addressText, client, hiredProfessional, counterpartPhone, myRole, myApplication, payment, null, null,
                 applicantsCount);
     }
 }

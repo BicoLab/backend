@@ -4,6 +4,8 @@ import br.com.bicoja.applications.ApplicationService;
 import br.com.bicoja.applications.dto.ApplicationRef;
 import br.com.bicoja.jobs.dto.JobDetail;
 import br.com.bicoja.jobs.dto.PersonRef;
+import br.com.bicoja.payments.PaymentService;
+import br.com.bicoja.payments.dto.PaymentView;
 import br.com.bicoja.users.User;
 import br.com.bicoja.users.UserService;
 import org.springframework.stereotype.Component;
@@ -16,10 +18,13 @@ public class JobDetailAssembler {
 
     private final UserService userService;
     private final ApplicationService applicationService;
+    private final PaymentService paymentService;
 
-    public JobDetailAssembler(UserService userService, ApplicationService applicationService) {
+    public JobDetailAssembler(UserService userService, ApplicationService applicationService,
+                              PaymentService paymentService) {
         this.userService = userService;
         this.applicationService = applicationService;
+        this.paymentService = paymentService;
     }
 
     public JobDetail assemble(Job job, UUID viewerId) {
@@ -33,6 +38,9 @@ public class JobDetailAssembler {
             case PROFESSIONAL -> client;
             case VIEWER -> null;
         };
+        PaymentView payment = role == JobRole.CLIENT
+                ? paymentService.findLatest(job.getId()).map(PaymentView::from).orElse(null)
+                : null;
 
         return JobDetail.of(job, role,
                 seesAddress ? job.getAddressText() : null,
@@ -40,6 +48,7 @@ public class JobDetailAssembler {
                 hired == null ? null : PersonRef.from(hired),
                 unlocked && counterpart != null ? counterpart.getPhone() : null,
                 applicationService.find(job.getId(), viewerId).map(ApplicationRef::from).orElse(null),
+                payment,
                 applicationService.countFor(job.getId()));
     }
 }

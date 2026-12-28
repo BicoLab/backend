@@ -1,17 +1,24 @@
 package br.com.bicoja.jobs;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface JobRepository extends JpaRepository<Job, UUID> {
 
     @Query(value = "select 'S-' || nextval('job_code_seq')", nativeQuery = true)
     String nextCode();
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select j from Job j where j.id = :id")
+    Optional<Job> findForUpdate(@Param("id") UUID id);
 
     List<Job> findByClientIdOrderByCreatedAtDesc(UUID clientId);
 
