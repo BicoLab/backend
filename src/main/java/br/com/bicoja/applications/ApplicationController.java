@@ -3,6 +3,7 @@ package br.com.bicoja.applications;
 import br.com.bicoja.applications.dto.ApplicantView;
 import br.com.bicoja.applications.dto.ApplicationRef;
 import br.com.bicoja.applications.dto.ApplyRequest;
+import br.com.bicoja.applications.dto.HireResponse;
 import br.com.bicoja.applications.dto.MyApplicationView;
 import br.com.bicoja.shared.security.CurrentUser;
 import jakarta.validation.Valid;
@@ -39,6 +40,11 @@ public class ApplicationController {
     @GetMapping("/jobs/{id}/applications")
     public List<ApplicantView> listForJob(@PathVariable UUID id) {
         return applicationService.listForJob(CurrentUser.id(), id);
+    }
+
+    @PostMapping("/jobs/{id}/hire/{applicationId}")
+    public HireResponse hire(@PathVariable UUID id, @PathVariable UUID applicationId) {
+        return applicationService.hire(CurrentUser.id(), id, applicationId);
     }
 
     @GetMapping("/applications/mine")

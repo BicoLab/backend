@@ -63,7 +63,13 @@ public class JobService {
 
     @Transactional(readOnly = true)
     public Job get(UUID jobId) {
-        return jobs.findById(jobId).orElseThrow(() -> ApiException.notFound("Pedido não encontrado"));
+        return jobs.findById(jobId).orElseThrow(JobService::notFound);
+    }
+
+    /** Locks the job until the transaction ends, so two people never change it at the same time. */
+    @Transactional
+    public Job getForUpdate(UUID jobId) {
+        return jobs.findForUpdate(jobId).orElseThrow(JobService::notFound);
     }
 
     /** Several jobs at once, for list screens. */
@@ -111,7 +117,7 @@ public class JobService {
     /** Cancels a job nobody was hired for yet, so there is nothing to refund. */
     @Transactional
     public void cancelOpen(UUID clientId, UUID jobId) {
-        Job job = get(jobId);
+        Job job = getForUpdate(jobId);
         if (job.roleOf(clientId) != JobRole.CLIENT) {
             throw ApiException.forbidden("Só quem publicou o pedido pode cancelar");
         }
@@ -121,10 +127,21 @@ public class JobService {
         transition(job, JobStatus.CANCELED);
     }
 
+    /** Hires the professional once the payment is in. */
+    @Transactional
+    public void hire(Job job, UUID professionalId) {
+        job.hire(professionalId, Instant.now(clock));
+        jobs.save(job);
+    }
+
     @Transactional
     public void transition(Job job, JobStatus to) {
         job.moveTo(to, Instant.now(clock));
         jobs.save(job);
+    }
+
+    private static ApiException notFound() {
+        return ApiException.notFound("Pedido não encontrado");
     }
 
     private void notifyMatchingProfessionals(Job job) {

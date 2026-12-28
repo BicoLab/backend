@@ -21,6 +21,6 @@ bicoja:
     secret: ${JWT_SECRET:}
     ttl: 7d
   uploads-dir: ${UPLOADS_DIR:./data/uploads}
-  commission-rate: 0.10
+  commission-rate: 0.05
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
