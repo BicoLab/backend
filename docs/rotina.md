@@ -11,3 +11,5 @@ proximo: backoffice
 - 2026-12-25 (manhã): backend, Tarefa 5 (categorias, perfil profissional e perfil público), concluída e enviada para `main`. Na Tarefa 8, corrigir `bicoja.commission-rate` de `0.10` para `0.05` no `application.yml`.
 - 2026-12-26 (manhã): backend, Tarefa 6 (pedidos, busca por proximidade e notificações), concluída e enviada para `main`. Sem registro dos turnos da tarde e da noite de 25/12.
 - 2026-12-27 (manhã): backend, Tarefa 7 (candidaturas e mensagens por pedido), concluída e enviada para `main`. Sem registro dos turnos da tarde e da noite de 26/12.
+
+- 2026-12-28 (manhã): backend, Tarefa 8 (contratação e pagamento por Pix simulado), concluída e enviada para `main`. Comissão corrigida para `0.05`. Sem registro dos turnos da tarde e da noite de 27/12.
