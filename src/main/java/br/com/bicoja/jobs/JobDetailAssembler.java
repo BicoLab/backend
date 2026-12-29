@@ -2,6 +2,8 @@ package br.com.bicoja.jobs;
 
 import br.com.bicoja.applications.ApplicationService;
 import br.com.bicoja.applications.dto.ApplicationRef;
+import br.com.bicoja.checkin.CheckinService;
+import br.com.bicoja.checkin.dto.CheckinView;
 import br.com.bicoja.jobs.dto.JobDetail;
 import br.com.bicoja.jobs.dto.PersonRef;
 import br.com.bicoja.payments.PaymentService;
@@ -19,12 +21,14 @@ public class JobDetailAssembler {
     private final UserService userService;
     private final ApplicationService applicationService;
     private final PaymentService paymentService;
+    private final CheckinService checkinService;
 
     public JobDetailAssembler(UserService userService, ApplicationService applicationService,
-                              PaymentService paymentService) {
+                              PaymentService paymentService, CheckinService checkinService) {
         this.userService = userService;
         this.applicationService = applicationService;
         this.paymentService = paymentService;
+        this.checkinService = checkinService;
     }
 
     public JobDetail assemble(Job job, UUID viewerId) {
@@ -41,6 +45,9 @@ public class JobDetailAssembler {
         PaymentView payment = role == JobRole.CLIENT
                 ? paymentService.findLatest(job.getId()).map(PaymentView::from).orElse(null)
                 : null;
+        CheckinView checkin = role == JobRole.VIEWER
+                ? null
+                : checkinService.findLatest(job.getId()).map(CheckinView::from).orElse(null);
 
         return JobDetail.of(job, role,
                 seesAddress ? job.getAddressText() : null,
@@ -49,6 +56,7 @@ public class JobDetailAssembler {
                 unlocked && counterpart != null ? counterpart.getPhone() : null,
                 applicationService.find(job.getId(), viewerId).map(ApplicationRef::from).orElse(null),
                 payment,
+                checkin,
                 applicationService.countFor(job.getId()));
     }
 }

@@ -1,8 +1,9 @@
 package br.com.bicoja;
 
 import com.jayway.jsonpath.JsonPath;
-import org.springframework.beans.factory.annotation.Autowired;
+import br.com.bicoja.payments.PaymentService;
 import br.com.bicoja.users.UserStatus;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -48,6 +49,9 @@ public abstract class IntegrationTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private PaymentService payments;
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
@@ -163,6 +167,20 @@ public abstract class IntegrationTest {
                 .andReturn().getResponse().getContentAsString();
 
         return JsonPath.read(body, "$.conversationId");
+    }
+
+    /** A job the professional was hired and paid for; it starts in two days. Returns its id. */
+    protected String hiredJob(String clientToken, String professionalToken) throws Exception {
+        String jobId = openJob(clientToken);
+        applyTo(jobId, professionalToken);
+        String applicationId = db.queryForObject("select id from job_applications where job_id = ?", String.class,
+                UUID.fromString(jobId));
+        String pix = postAs(clientToken, "/api/jobs/" + jobId + "/hire/" + applicationId, "")
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        payments.markPaid(UUID.fromString(JsonPath.read(pix, "$.paymentId")));
+
+        return jobId;
     }
 
     /** The id of the account the token belongs to. */
