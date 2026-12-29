@@ -1,6 +1,7 @@
 package br.com.bicoja.jobs.dto;
 
 import br.com.bicoja.applications.dto.ApplicationRef;
+import br.com.bicoja.checkin.dto.CheckinView;
 import br.com.bicoja.jobs.Job;
 import br.com.bicoja.jobs.JobRole;
 import br.com.bicoja.payments.dto.PaymentView;
@@ -38,8 +39,8 @@ public record JobDetail(
         /** The latest charge, only for the client; null while nobody was chosen. */
         PaymentView payment,
 
-        /** Always null until check-ins exist (task 9). */
-        Object checkin,
+        /** The latest arrival attempt, only for the two sides; null before the first one. */
+        CheckinView checkin,
 
         /** Always null until disputes exist (task 12). */
         Object dispute,
@@ -48,9 +49,10 @@ public record JobDetail(
 
     public static JobDetail of(Job job, JobRole myRole, String addressText, PersonRef client,
                                PersonRef hiredProfessional, String counterpartPhone,
-                               ApplicationRef myApplication, PaymentView payment, int applicantsCount) {
+                               ApplicationRef myApplication, PaymentView payment, CheckinView checkin,
+                               int applicantsCount) {
         return new JobDetail(JobSummary.from(job), job.getDescription(), job.getTasks(), job.getLat(), job.getLng(),
-                addressText, client, hiredProfessional, counterpartPhone, myRole, myApplication, payment, null, null,
-                applicantsCount);
+                addressText, client, hiredProfessional, counterpartPhone, myRole, myApplication, payment, checkin,
+                null, applicantsCount);
     }
 }
