@@ -10,6 +10,13 @@ public final class Cpf {
         return raw == null ? "" : raw.replaceAll("\\D", "");
     }
 
+    /** Shows only the six middle digits: {@code ***.982.247-**}. */
+    public static String mask(String raw) {
+        String cpf = normalize(raw);
+
+        return "***." + cpf.substring(3, 6) + "." + cpf.substring(6, 9) + "-**";
+    }
+
     public static boolean isValid(String raw) {
         String cpf = normalize(raw);
         if (cpf.length() != 11 || cpf.chars().distinct().count() == 1) {

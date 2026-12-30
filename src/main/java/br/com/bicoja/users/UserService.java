@@ -70,7 +70,13 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public User get(UUID id) {
-        return users.findById(id).orElseThrow(() -> ApiException.notFound("Usuário não encontrado"));
+        return users.findById(id).orElseThrow(UserService::notFound);
+    }
+
+    /** Makes other operations that lock this user wait until the transaction ends. */
+    @Transactional
+    public void lock(UUID id) {
+        users.findForUpdate(id).orElseThrow(UserService::notFound);
     }
 
     /** Several users at once, for list screens. */
@@ -136,6 +142,10 @@ public class UserService {
 
     public static int ageOn(LocalDate birthDate, LocalDate today) {
         return Period.between(birthDate, today).getYears();
+    }
+
+    private static ApiException notFound() {
+        return ApiException.notFound("Usuário não encontrado");
     }
 
     private static String normalizeEmail(String email) {

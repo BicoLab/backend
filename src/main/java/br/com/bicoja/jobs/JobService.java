@@ -78,6 +78,12 @@ public class JobService {
         return jobs.findAllById(jobIds);
     }
 
+    /** Jobs finished at this moment or earlier that the client has not confirmed or disputed. */
+    @Transactional(readOnly = true)
+    public List<UUID> findIdsFinishedUntil(Instant finishedUntil) {
+        return jobs.findIdsAwaitingConfirmation(finishedUntil);
+    }
+
     /** The two sides always see the job; other professionals only while it is open. */
     @Transactional(readOnly = true)
     public Job getVisibleTo(UUID userId, UUID jobId) {
@@ -99,7 +105,7 @@ public class JobService {
         return jobs.findByClientIdOrderByCreatedAtDesc(clientId);
     }
 
-    /** Open jobs that fit the professional's skills, radius and days, nearest first. */
+    /** Open jobs, not started yet, that fit the professional's skills, radius and days, nearest first. */
     @Transactional(readOnly = true)
     public List<NearbyJob> nearby(UUID professionalId) {
         userService.requireActive(professionalId);
@@ -107,7 +113,7 @@ public class JobService {
         List<String> categories = profile.getSkills().stream().map(Category::getSlug).toList();
         List<String> days = profile.getAvailableDays().stream().map(DayOfWeek::name).toList();
         List<JobDistance> found = jobs.findNearby(professionalId, categories, days,
-                profile.getLat(), profile.getLng(), profile.getRadiusKm());
+                profile.getLat(), profile.getLng(), profile.getRadiusKm(), Instant.now(clock));
         Map<UUID, Job> byId = jobs.findAllById(found.stream().map(JobDistance::getId).toList()).stream()
                 .collect(Collectors.toMap(Job::getId, Function.identity()));
 

@@ -3,15 +3,14 @@ package br.com.bicoja.checkin;
 import br.com.bicoja.AdjustableClock;
 import br.com.bicoja.IntegrationTest;
 import br.com.bicoja.TestData;
+import br.com.bicoja.TestTime;
 import br.com.bicoja.notifications.NotificationSender;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
+import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
@@ -29,17 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Import(TestTime.class)
 class CheckinIT extends IntegrationTest {
-
-    @TestConfiguration
-    static class TestTime {
-
-        @Bean
-        @Primary
-        AdjustableClock adjustableClock() {
-            return new AdjustableClock();
-        }
-    }
 
     private static final double JOB_LAT = -15.62;
     private static final double METERS_PER_DEGREE = 111_195;
@@ -70,7 +60,6 @@ class CheckinIT extends IntegrationTest {
         clock.moveTo(startsAt.minus(Duration.ofMinutes(30)));
     }
 
-    /** The database is shared, so a clock left in the future would let the scheduler expire other tests' charges. */
     @AfterEach
     void backToRealTime() {
         clock.reset();
