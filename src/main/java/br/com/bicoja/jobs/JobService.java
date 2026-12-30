@@ -78,6 +78,12 @@ public class JobService {
         return jobs.findAllById(jobIds);
     }
 
+    /** Jobs finished at this moment or earlier that the client has not confirmed or disputed. */
+    @Transactional(readOnly = true)
+    public List<UUID> findIdsFinishedUntil(Instant finishedUntil) {
+        return jobs.findIdsAwaitingConfirmation(finishedUntil);
+    }
+
     /** The two sides always see the job; other professionals only while it is open. */
     @Transactional(readOnly = true)
     public Job getVisibleTo(UUID userId, UUID jobId) {

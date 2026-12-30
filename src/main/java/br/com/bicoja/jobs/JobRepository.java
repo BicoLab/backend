@@ -23,6 +23,14 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
 
     List<Job> findByClientIdOrderByCreatedAtDesc(UUID clientId);
 
+    /** Only the ids, so each job can be locked before it is read. */
+    @Query("""
+            select j.id from Job j
+            where j.status = br.com.bicoja.jobs.JobStatus.AWAITING_CONFIRMATION and j.finishedAt <= :finishedUntil
+            order by j.id
+            """)
+    List<UUID> findIdsAwaitingConfirmation(@Param("finishedUntil") Instant finishedUntil);
+
     /** Open jobs that have not started yet and a professional can take, nearest first. {@code days} are DayOfWeek names, in Cuiabá time. */
     @Query(value = """
             select n.id as "id", n.distance as "distanceKm"

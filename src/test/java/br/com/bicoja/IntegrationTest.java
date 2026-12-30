@@ -148,12 +148,16 @@ public abstract class IntegrationTest {
 
     /** Posts a job about 2.2 km from the place of {@link #addProfile} and returns its id. */
     protected String openJob(String clientToken) throws Exception {
+        return openJob(clientToken, "220");
+    }
+
+    private String openJob(String clientToken, String price) throws Exception {
         Instant start = Instant.now().plus(2, ChronoUnit.DAYS);
         String body = postAs(clientToken, "/api/jobs", """
                 {"categorySlug":"pintura","title":"Pintura do muro da frente","description":"Muro de 12 metros",
                  "tasks":[],"startsAt":"%s","deadlineAt":"%s","addressText":"Rua Rui Barbosa, 210",
-                 "neighborhood":"Popular","lat":-15.62,"lng":-56.1,"price":220}
-                """.formatted(start, start.plus(5, ChronoUnit.HOURS)))
+                 "neighborhood":"Popular","lat":-15.62,"lng":-56.1,"price":%s}
+                """.formatted(start, start.plus(5, ChronoUnit.HOURS), price))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
 
@@ -171,7 +175,11 @@ public abstract class IntegrationTest {
 
     /** A job the professional was hired and paid for; it starts in two days. Returns its id. */
     protected String hiredJob(String clientToken, String professionalToken) throws Exception {
-        String jobId = openJob(clientToken);
+        return hiredJob(clientToken, professionalToken, "220");
+    }
+
+    protected String hiredJob(String clientToken, String professionalToken, String price) throws Exception {
+        String jobId = openJob(clientToken, price);
         applyTo(jobId, professionalToken);
         String applicationId = db.queryForObject("select id from job_applications where job_id = ?", String.class,
                 UUID.fromString(jobId));

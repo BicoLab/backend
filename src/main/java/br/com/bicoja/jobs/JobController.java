@@ -25,10 +25,13 @@ public class JobController {
 
     private final JobService jobService;
     private final JobDetailAssembler detailAssembler;
+    private final JobCompletionService completionService;
 
-    public JobController(JobService jobService, JobDetailAssembler detailAssembler) {
+    public JobController(JobService jobService, JobDetailAssembler detailAssembler,
+                         JobCompletionService completionService) {
         this.jobService = jobService;
         this.detailAssembler = detailAssembler;
+        this.completionService = completionService;
     }
 
     @PostMapping
@@ -62,5 +65,17 @@ public class JobController {
         jobService.cancelOpen(CurrentUser.id(), id);
 
         return CancellationResult.nothingPaid();
+    }
+
+    @PostMapping("/{id}/finish")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void finish(@PathVariable UUID id) {
+        completionService.finish(CurrentUser.id(), id);
+    }
+
+    @PostMapping("/{id}/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirm(@PathVariable UUID id) {
+        completionService.confirm(CurrentUser.id(), id);
     }
 }
