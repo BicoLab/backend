@@ -47,6 +47,7 @@ Etiquetas de situação do pedido na interface: `OPEN` → "Aberto", `HIRED` →
 // Me
 { "id": "uuid", "name": "Joana da Silva", "email": "joana@exemplo.com", "phone": "65991181188",
   "status": "PENDING_REVIEW", "rejectionReason": null, "canUseApp": true, "canWork": true, "admin": false,
+  "cpfMasked": "***.982.247-**" /* o CPF completo nunca sai em /me */, "birthDate": "1991-03-14", "address": Address,
   "suspension": null /* ou { "reason": "texto", "endsAt": "data-hora ou null (sem prazo)" } */ }
 
 // Address (cadastro e endereço da pessoa)
@@ -62,6 +63,7 @@ Etiquetas de situação do pedido na interface: `OPEN` → "Aberto", `HIRED` →
 
 // JobDetail = JobSummary +
 { "description": "…", "tasks": ["Lixar", "Pintar duas demãos"], "lat": -15.6, "lng": -56.1,
+  "locationApproximate": false /* true para quem não é o contratante nem o profissional contratado: lat e lng vêm arredondados a 2 casas (cerca de 1 km) */,
   "addressText": "Rua Rui Barbosa, 210" /* null para o profissional antes do pagamento */,
   "client": { "id": "uuid", "name": "Cláudia M." },
   "hiredProfessional": null /* ou { "id", "name" } */,
@@ -71,6 +73,7 @@ Etiquetas de situação do pedido na interface: `OPEN` → "Aberto", `HIRED` →
   "payment": null /* só para o contratante: { "id", "status", "amount", "commission", "net", "pixCode", "expiresAt" } */,
   "checkin": null /* { "method", "distanceMeters", "photoKey", "photoStatus", "at" } */,
   "dispute": null /* { "id", "reason", "description", "professionalResponse", "status", "decision" } */,
+  "reviewedByMe": false /* true depois que EU avaliei a outra parte neste pedido */,
   "applicantsCount": 3 }
 
 // ConversationView
@@ -91,7 +94,7 @@ Etiquetas de situação do pedido na interface: `OPEN` → "Aberto", `HIRED` →
 | --- | --- | --- | --- |
 | `POST /auth/register` | `{ name, cpf, birthDate, phone, email, password, address: Address }` | `201` `Me` | 2 |
 | `POST /auth/login` | `{ email, password }` | `{ token }`; `401` "E-mail ou senha incorretos" | 2 |
-| `GET /me` | | `Me` | 2 (`canUseApp` na 3, `canWork` na 5, `suspension` na 14) |
+| `GET /me` | | `Me` | 2 (`canUseApp` na 3, `canWork` na 5, `cpfMasked`, `birthDate` e `address` na 10, `suspension` na 14) |
 | `POST /me/documents/{type}` | multipart `file` (JPEG/PNG, até 5 MB) | `204`; `400` "Envie uma foto em JPEG ou PNG" / "Arquivo maior que 5 MB" | 3 |
 | `GET /me/status` | | `{ status, rejectionReason, canUseApp, documents: [DocumentType] }` | 3 |
 | `GET /files/{key}` | | bytes da imagem; `403` | 3 |
@@ -113,8 +116,8 @@ Etiquetas de situação do pedido na interface: `OPEN` → "Aberto", `HIRED` →
 | --- | --- | --- | --- |
 | `POST /jobs` | `{ categorySlug, title, description, tasks: [string], startsAt, deadlineAt, addressText, neighborhood, lat, lng, price }` | `201` `JobDetail` | 6 |
 | `GET /jobs/mine` | | `[JobSummary]` (como contratante) | 6 |
-| `GET /jobs/nearby` | | `[{ job: JobSummary, distanceKm }]` | 6 |
-| `GET /jobs/{id}` | | `JobDetail` | 6 |
+| `GET /jobs/nearby` | | `[{ job: JobSummary, distanceKm }]`, só pedidos `OPEN` com `startsAt` no futuro | 6 (`startsAt` no futuro na 10) |
+| `GET /jobs/{id}` | | `JobDetail` | 6 (`locationApproximate` na 10, `reviewedByMe` na 13) |
 | `GET /jobs/{id}/cancel-preview` | | `{ refundPercent, refunded, retained }` | 11 |
 | `POST /jobs/{id}/cancel` | | `{ refundPercent, refunded, retained }` | 6 (só `OPEN`), 11 |
 | `POST /jobs/{id}/apply` | `{ message }` (opcional) | `201` `{ id, status, conversationId }` | 7 |

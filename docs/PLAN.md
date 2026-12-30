@@ -297,6 +297,11 @@ O backoffice e o app mobile terão planos próprios depois que este estiver pron
   - `WalletService`: `void credit(UUID userId, BigDecimal amount, UUID jobId, EntryType type)`, `BigDecimal balance(UUID userId)`, `List<WalletEntry> entries(UUID userId)`, `void withdraw(UUID userId, BigDecimal amount)` (valor > 0 e ≤ saldo; senão 422 `"Saldo insuficiente"` / `"Informe um valor maior que zero"`; registra o Pix simulado no log).
   - Endpoints: `POST /api/jobs/{id}/finish` → 204; `POST /api/jobs/{id}/confirm` → 204; `GET /api/wallet` → `{ balance, entries }`; `POST /api/wallet/withdraw` `{ amount }` → 204.
 
+- [ ] **Passo 0: Ajustes decididos pelo Rafael em 29/12/2026**, antes dos outros passos e num commit próprio, também com TDD. O `API.md` já traz os campos.
+  - `GET /api/me`: `cpfMasked` (`***.982.247-**`), `birthDate` e `address`. Testes: `me_returnsMaskedCpfBirthDateAndAddress`; `me_neverReturnsFullCpf`.
+  - `JobDetail`: `locationApproximate`. Só o contratante, o profissional contratado depois do pagamento e o administrador recebem o ponto exato; os outros recebem `lat` e `lng` arredondados a 2 casas e `locationApproximate: true`. Testes: `detail_beforeHiring_showsApproximateLocation`; `detail_forClientAndHiredProfessional_showsExactLocation`.
+  - `GET /api/jobs/nearby`: só pedidos com `startsAt` depois de agora, pelo `Clock` injetado. Testes: `nearby_excludesJobsAlreadyStarted`; `nearby_excludesCanceledJobs`.
+  - Commit `api: personal data in me and approximate location before hiring`.
 - [ ] **Passo 1: Escrever os testes que falham**
   - `CompletionIT`: `finish_thenConfirm_creditsNetToWallet` (valor 200.00 → saldo 190.00); `finish_whenNotInProgress_returns409`; `notConfirmedFor24h_autoConfirmed`; `confirm_byProfessional_returns403`.
   - `WalletIT`: `withdraw_partial_reducesBalance`; `withdraw_moreThanBalance_returns422` e `withdraw_zero_returns422`, saldo inalterado *(Ponto de atenção 5)*.
@@ -358,9 +363,10 @@ O backoffice e o app mobile terão planos próprios depois que este estiver pron
   - `ReviewSide { AS_CLIENT, AS_PROFESSIONAL }`; única por (job_id, author_id).
   - `ReviewService`: `Review create(UUID authorId, UUID jobId, CreateReviewRequest)`: pedido COMPLETED (senão 409); o autor é o contratante (alvo = profissional, lado AS_PROFESSIONAL) ou o profissional contratado (alvo = contratante, lado AS_CLIENT; `jobMatchedDescription` obrigatório); estrelas de 1 a 5. `RatingSummary summary(UUID userId, ReviewSide side)` → `RatingSummary(double average, long count, long completedJobs)`. `List<ReviewView> forUser(UUID userId)`.
   - `CreateReviewRequest(int stars, Boolean jobMatchedDescription, String comment)`.
+  - `JobDetail.reviewedByMe` (decidido pelo Rafael em 29/12/2026): `true` depois que quem consulta avaliou a outra parte.
   - Endpoints: `POST /api/jobs/{id}/review` → 201; `GET /api/users/{id}/reviews` → `{ asClient: RatingSummary, asProfessional: RatingSummary, reviews: [...] }`.
 
-- [ ] **Passo 1: Escrever os testes que falham** `ReviewIT`: `bothSidesReview_completedJob`; `review_beforeCompleted_returns409`; `review_twice_returns409`; `review_byStranger_returns403`; `professionalReview_withoutJobMatched_returns400`; `summary_separatesClientAndProfessionalAverages`; `publicProfile_showsRatings`.
+- [ ] **Passo 1: Escrever os testes que falham** `ReviewIT`: `bothSidesReview_completedJob`; `review_beforeCompleted_returns409`; `review_twice_returns409`; `review_byStranger_returns403`; `professionalReview_withoutJobMatched_returns400`; `detail_afterMyReview_showsReviewedByMe`; `summary_separatesClientAndProfessionalAverages`; `publicProfile_showsRatings`.
 - [ ] **Passo 2:** Rodar → FALHA.
 - [ ] **Passo 3:** Implementar.
 - [ ] **Passo 4:** Rodar → PASSA.
