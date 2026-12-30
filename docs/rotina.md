@@ -15,3 +15,4 @@ proximo: backoffice
 - 2026-12-29 (manhã): backend, Tarefa 9 (registro de chegada por GPS, com foto como alternativa), concluída e enviada para `main`. Sem registro dos turnos da tarde e da noite de 28/12.
 - 2026-12-29 (tarde): backoffice, Tarefa 3 (entrar, sair e proteger as rotas), concluída e enviada para `main`. O turno começou às 20h14, não às 13h.
 - 2026-12-29 (noite): mobile, Tarefa 2 (camada de API, sessão e modo), concluída e enviada para `main`; falta conferir no celular. Este registro ficou no branch `docs/resumo-2026-12-29-noite`: o Maven Central está bloqueado na nuvem e os testes do backend não rodaram.
+- 2026-12-30 (manhã): backend, Tarefa 10 (conclusão, confirmação, liberação e carteira) e ajustes decididos em 29/12, concluída e enviada para `main`.
