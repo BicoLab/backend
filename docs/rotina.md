@@ -13,3 +13,4 @@ proximo: backoffice
 - 2026-12-27 (manhã): backend, Tarefa 7 (candidaturas e mensagens por pedido), concluída e enviada para `main`. Sem registro dos turnos da tarde e da noite de 26/12.
 - 2026-12-28 (manhã): backend, Tarefa 8 (contratação e pagamento por Pix simulado), concluída e enviada para `main`. Comissão corrigida para `0.05`. Sem registro dos turnos da tarde e da noite de 27/12.
 - 2026-12-29 (manhã): backend, Tarefa 9 (registro de chegada por GPS, com foto como alternativa), concluída e enviada para `main`. Sem registro dos turnos da tarde e da noite de 28/12.
+- 2026-12-29 (tarde): backoffice, Tarefa 3 (entrar, sair e proteger as rotas), concluída e enviada para `main`. O turno começou às 20h14, não às 13h.
