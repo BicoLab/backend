@@ -79,7 +79,7 @@ class JobIT extends IntegrationTest {
                 .andExpect(jsonPath("$.client.name").value("Maria S."))
                 .andExpect(jsonPath("$.hiredProfessional").value(nullValue()))
                 .andExpect(jsonPath("$.applicantsCount").value(0))
-                .andExpect(jsonPath("$.keys()", hasSize(23)));
+                .andExpect(jsonPath("$.keys()", hasSize(24)));
     }
 
     @Test
@@ -218,11 +218,24 @@ class JobIT extends IntegrationTest {
     }
 
     @Test
-    void nearby_excludesJobsNoLongerOpen() throws Exception {
+    void nearby_excludesCanceledJobs() throws Exception {
         String client = activeUserToken(TestData.email());
         cancel(client, createdId(client, new JobData())).andExpect(status().isOk());
 
         getAs(workerToken("pintura", EVERY_DAY, 10), "/api/jobs/nearby").andExpect(jsonPath("$", empty()));
+    }
+
+    @Test
+    void nearby_excludesJobsAlreadyStarted() throws Exception {
+        String client = activeUserToken(TestData.email());
+        String upcoming = createdId(client, new JobData());
+        String started = createdId(client, new JobData());
+        db.update("update jobs set starts_at = now() - interval '1 minute' where id = ?", UUID.fromString(started));
+
+        getAs(workerToken("pintura", EVERY_DAY, 10), "/api/jobs/nearby")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].job.id", contains(upcoming)));
+        getAs(client, "/api/jobs/" + started).andExpect(jsonPath("$.status").value("OPEN"));
     }
 
     @Test
@@ -281,6 +294,29 @@ class JobIT extends IntegrationTest {
     }
 
     @Test
+    void detail_beforeHiring_showsApproximateLocation() throws Exception {
+        lat = -15.61874;
+        lng = -56.09521;
+        String id = createdId(activeUserToken(TestData.email()), new JobData());
+        String applicant = workerToken("pintura", EVERY_DAY, 10);
+
+        expectLocation(applicant, id, -15.62, -56.1, true);
+        applyTo(id, applicant);
+        expectLocation(applicant, id, -15.62, -56.1, true);
+    }
+
+    @Test
+    void detail_forClientAndHiredProfessional_showsExactLocation() throws Exception {
+        String client = activeUserToken(TestData.email());
+        String professional = professionalToken();
+        String id = hiredJob(client, professional);
+        db.update("update jobs set lat = -15.61874, lng = -56.09521 where id = ?", UUID.fromString(id));
+
+        expectLocation(client, id, -15.61874, -56.09521, false);
+        expectLocation(professional, id, -15.61874, -56.09521, false);
+    }
+
+    @Test
     void detail_unknownJob_returns404() throws Exception {
         getAs(activeUserToken(TestData.email()), "/api/jobs/" + UUID.randomUUID()).andExpect(status().isNotFound());
     }
@@ -307,6 +343,15 @@ class JobIT extends IntegrationTest {
         cancel(activeUserToken(TestData.email()), id).andExpect(status().isForbidden());
 
         getAs(owner, "/api/jobs/" + id).andExpect(jsonPath("$.status").value("OPEN"));
+    }
+
+    private void expectLocation(String token, String id, double lat, double lng, boolean approximate)
+            throws Exception {
+        getAs(token, "/api/jobs/" + id)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lat").value(lat))
+                .andExpect(jsonPath("$.lng").value(lng))
+                .andExpect(jsonPath("$.locationApproximate").value(approximate));
     }
 
     private void assertCanceledAtIsSet(String id) {

@@ -8,8 +8,11 @@ import org.springframework.http.MediaType;
 
 import java.time.LocalDate;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -30,6 +33,34 @@ class AuthFlowIT extends IntegrationTest {
                 .andExpect(jsonPath("$.status").value("PENDING_DOCUMENTS"))
                 .andExpect(jsonPath("$.canWork").value(false))
                 .andExpect(jsonPath("$.admin").value(false));
+    }
+
+    @Test
+    void me_returnsMaskedCpfBirthDateAndAddress() throws Exception {
+        String cpf = TestData.cpf();
+
+        getAs(tokenOfNewUser(cpf), "/api/me")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cpfMasked")
+                        .value("***." + cpf.substring(3, 6) + "." + cpf.substring(6, 9) + "-**"))
+                .andExpect(jsonPath("$.birthDate").value("1990-05-20"))
+                .andExpect(jsonPath("$.address.cep").value("78043-000"))
+                .andExpect(jsonPath("$.address.street").value("Avenida Fernando Corrêa da Costa"))
+                .andExpect(jsonPath("$.address.number").value("1200"))
+                .andExpect(jsonPath("$.address.complement").value("Casa 2"))
+                .andExpect(jsonPath("$.address.neighborhood").value("Boa Esperança"))
+                .andExpect(jsonPath("$.address.city").value("Cuiabá"))
+                .andExpect(jsonPath("$.address.state").value("MT"));
+    }
+
+    @Test
+    void me_neverReturnsFullCpf() throws Exception {
+        String cpf = TestData.cpf();
+
+        getAs(tokenOfNewUser(cpf), "/api/me")
+                .andExpect(jsonPath("$.cpf").doesNotExist())
+                .andExpect(content().string(not(containsString(cpf))))
+                .andExpect(content().string(not(containsString(TestData.formatCpf(cpf)))));
     }
 
     @Test
@@ -112,6 +143,13 @@ class AuthFlowIT extends IntegrationTest {
 
     private org.springframework.test.web.servlet.ResultActions register(String json) throws Exception {
         return mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private String tokenOfNewUser(String cpf) throws Exception {
+        String email = TestData.email();
+        register(TestData.registerJson(email, cpf)).andExpect(status().isCreated());
+
+        return login(email);
     }
 
     private String login(String email, String password) throws Exception {

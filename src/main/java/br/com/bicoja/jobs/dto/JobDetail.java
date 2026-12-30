@@ -21,6 +21,9 @@ public record JobDetail(
 
         double lng,
 
+        /** True when lat and lng are rounded to about 1 km, for who may not know the exact place. */
+        boolean locationApproximate,
+
         /** Null for a professional who was not hired. */
         String addressText,
 
@@ -47,12 +50,18 @@ public record JobDetail(
 
         int applicantsCount) {
 
-    public static JobDetail of(Job job, JobRole myRole, String addressText, PersonRef client,
+    public static JobDetail of(Job job, JobRole myRole, boolean seesExactPlace, PersonRef client,
                                PersonRef hiredProfessional, String counterpartPhone,
                                ApplicationRef myApplication, PaymentView payment, CheckinView checkin,
                                int applicantsCount) {
-        return new JobDetail(JobSummary.from(job), job.getDescription(), job.getTasks(), job.getLat(), job.getLng(),
-                addressText, client, hiredProfessional, counterpartPhone, myRole, myApplication, payment, checkin,
+        return new JobDetail(JobSummary.from(job), job.getDescription(), job.getTasks(),
+                seesExactPlace ? job.getLat() : approximate(job.getLat()),
+                seesExactPlace ? job.getLng() : approximate(job.getLng()),
+                !seesExactPlace, seesExactPlace ? job.getAddressText() : null, client, hiredProfessional, counterpartPhone, myRole, myApplication, payment, checkin,
                 null, applicantsCount);
+    }
+
+    private static double approximate(double coordinate) {
+        return Math.round(coordinate * 100) / 100.0;
     }
 }

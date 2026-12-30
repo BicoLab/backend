@@ -39,7 +39,11 @@ public record AddressDto(
     }
 
     public static AddressDto from(Address a) {
-        return new AddressDto(a.getCep(), a.getStreet(), a.getNumber(), a.getComplement(),
+        return new AddressDto(formatCep(a.getCep()), a.getStreet(), a.getNumber(), a.getComplement(),
                 a.getNeighborhood(), a.getCity(), a.getState());
+    }
+
+    private static String formatCep(String digits) {
+        return digits.substring(0, 5) + "-" + digits.substring(5);
     }
 }

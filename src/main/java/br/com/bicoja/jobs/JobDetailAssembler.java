@@ -36,7 +36,7 @@ public class JobDetailAssembler {
         User client = userService.get(job.getClientId());
         User hired = job.getHiredProfessionalId() == null ? null : userService.get(job.getHiredProfessionalId());
         boolean unlocked = job.getStatus().contactUnlocked();
-        boolean seesAddress = role == JobRole.CLIENT || role == JobRole.PROFESSIONAL && unlocked;
+        boolean seesExactPlace = role == JobRole.CLIENT || role == JobRole.PROFESSIONAL && unlocked;
         User counterpart = switch (role) {
             case CLIENT -> hired;
             case PROFESSIONAL -> client;
@@ -50,7 +50,7 @@ public class JobDetailAssembler {
                 : checkinService.findLatest(job.getId()).map(CheckinView::from).orElse(null);
 
         return JobDetail.of(job, role,
-                seesAddress ? job.getAddressText() : null,
+                seesExactPlace,
                 PersonRef.from(client),
                 hired == null ? null : PersonRef.from(hired),
                 unlocked && counterpart != null ? counterpart.getPhone() : null,
