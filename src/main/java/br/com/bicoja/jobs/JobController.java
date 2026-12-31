@@ -26,12 +26,14 @@ public class JobController {
     private final JobService jobService;
     private final JobDetailAssembler detailAssembler;
     private final JobCompletionService completionService;
+    private final CancellationService cancellationService;
 
     public JobController(JobService jobService, JobDetailAssembler detailAssembler,
-                         JobCompletionService completionService) {
+                         JobCompletionService completionService, CancellationService cancellationService) {
         this.jobService = jobService;
         this.detailAssembler = detailAssembler;
         this.completionService = completionService;
+        this.cancellationService = cancellationService;
     }
 
     @PostMapping
@@ -59,12 +61,15 @@ public class JobController {
         return detailAssembler.assemble(jobService.getVisibleTo(userId, id), userId);
     }
 
-    /** Only open jobs for now; the refund of hired jobs comes with task 11. */
+    /** Lets the client see how much goes back before canceling. */
+    @GetMapping("/{id}/cancel-preview")
+    public CancellationResult cancelPreview(@PathVariable UUID id) {
+        return cancellationService.preview(CurrentUser.id(), id);
+    }
+
     @PostMapping("/{id}/cancel")
     public CancellationResult cancel(@PathVariable UUID id) {
-        jobService.cancelOpen(CurrentUser.id(), id);
-
-        return CancellationResult.nothingPaid();
+        return cancellationService.cancel(CurrentUser.id(), id);
     }
 
     @PostMapping("/{id}/finish")
