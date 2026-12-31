@@ -48,10 +48,15 @@ public class PaymentService {
                 .ifPresent(pending -> expireOrRefuse(pending, now));
         UUID paymentId = UUID.randomUUID();
         BigDecimal amount = job.getPrice();
-        BigDecimal commission = amount.multiply(commissionRate).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal commission = commissionOn(amount);
         PixCharge charge = gateway.createPixCharge(paymentId, amount, now.plus(PIX_VALIDITY));
 
         return payments.save(new Payment(paymentId, job.getId(), applicationId, amount, commission, charge, now));
+    }
+
+    /** The app's part of an amount that goes to a professional. */
+    public BigDecimal commissionOn(BigDecimal amount) {
+        return amount.multiply(commissionRate).setScale(2, RoundingMode.HALF_UP);
     }
 
     /** The Pix was paid: keeps the money and announces it, so the applicant gets hired. */

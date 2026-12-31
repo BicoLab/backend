@@ -120,19 +120,6 @@ public class JobService {
         return found.stream().map(row -> new NearbyJob(byId.get(row.getId()), row.getDistanceKm())).toList();
     }
 
-    /** Cancels a job nobody was hired for yet, so there is nothing to refund. */
-    @Transactional
-    public void cancelOpen(UUID clientId, UUID jobId) {
-        Job job = getForUpdate(jobId);
-        if (job.roleOf(clientId) != JobRole.CLIENT) {
-            throw ApiException.forbidden("Só quem publicou o pedido pode cancelar");
-        }
-        if (job.getStatus() != JobStatus.OPEN) {
-            throw ApiException.conflict("Este pedido não está mais aberto");
-        }
-        transition(job, JobStatus.CANCELED);
-    }
-
     /** Hires the professional once the payment is in. */
     @Transactional
     public void hire(Job job, UUID professionalId) {
