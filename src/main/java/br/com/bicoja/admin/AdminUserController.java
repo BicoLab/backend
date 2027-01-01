@@ -7,8 +7,6 @@ import br.com.bicoja.shared.PageResponse;
 import br.com.bicoja.users.UserService;
 import br.com.bicoja.users.UserStatus;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,8 +23,6 @@ import java.util.UUID;
 @RequestMapping("/api/admin/users")
 public class AdminUserController {
 
-    private static final int MAX_PAGE_SIZE = 100;
-
     private final AdminUserService adminUsers;
     private final UserService userService;
 
@@ -40,10 +36,7 @@ public class AdminUserController {
                                                @RequestParam(required = false) Boolean works,
                                                @RequestParam(defaultValue = "0") int page,
                                                @RequestParam(defaultValue = "20") int size) {
-        var pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
-                Sort.by(Sort.Direction.DESC, "createdAt"));
-
-        return adminUsers.list(status, works, pageable);
+        return adminUsers.list(status, works, AdminPages.newestFirst(page, size));
     }
 
     @GetMapping("/{id}")

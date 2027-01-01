@@ -65,9 +65,8 @@ public class JobCompletionService {
     /** Confirms the jobs whose client did not answer in time and returns how many there were. */
     @Transactional
     public int autoConfirmExpired() {
-        Instant cutoff = Instant.now(clock).minus(CONFIRMATION_TIME);
         int confirmed = 0;
-        for (UUID jobId : jobService.findIdsFinishedUntil(cutoff)) {
+        for (UUID jobId : jobService.findIdsFinishedUntil(confirmationCutoff())) {
             Job job = jobService.getForUpdate(jobId);
             // The client may have answered while this waited for the lock.
             if (job.getStatus() == JobStatus.AWAITING_CONFIRMATION) {
@@ -79,11 +78,23 @@ public class JobCompletionService {
         return confirmed;
     }
 
-    private void complete(Job job) {
+    /** Whether the client's time to confirm or dispute has run out. False while the job is not finished. */
+    public boolean confirmationTimeIsOver(Job job) {
+        return job.getFinishedAt() != null && !job.getFinishedAt().isAfter(confirmationCutoff());
+    }
+
+    /** Closes the job and pays the professional. The caller must hold the lock on the job. */
+    @Transactional
+    public void complete(Job job) {
         jobService.transition(job, JobStatus.COMPLETED);
         Payment payment = paymentService.release(job.getId());
         UUID professionalId = job.getHiredProfessionalId();
         walletService.credit(professionalId, payment.getNet(), job.getId(), WalletEntryType.JOB_PAYMENT);
         notifications.send(professionalId, "Pagamento liberado", job.getTitle());
+    }
+
+    /** Jobs finished at this moment or earlier have run out of time for an answer. */
+    private Instant confirmationCutoff() {
+        return Instant.now(clock).minus(CONFIRMATION_TIME);
     }
 }

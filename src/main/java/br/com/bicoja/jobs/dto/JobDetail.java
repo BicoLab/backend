@@ -2,6 +2,7 @@ package br.com.bicoja.jobs.dto;
 
 import br.com.bicoja.applications.dto.ApplicationRef;
 import br.com.bicoja.checkin.dto.CheckinView;
+import br.com.bicoja.disputes.dto.DisputeView;
 import br.com.bicoja.jobs.Job;
 import br.com.bicoja.jobs.JobRole;
 import br.com.bicoja.payments.dto.PaymentView;
@@ -45,20 +46,20 @@ public record JobDetail(
         /** The latest arrival attempt, only for the two sides; null before the first one. */
         CheckinView checkin,
 
-        /** Always null until disputes exist (task 12). */
-        Object dispute,
+        /** Only for the two sides; null when the client did not dispute the job. */
+        DisputeView dispute,
 
         int applicantsCount) {
 
     public static JobDetail of(Job job, JobRole myRole, boolean seesExactPlace, PersonRef client,
                                PersonRef hiredProfessional, String counterpartPhone,
                                ApplicationRef myApplication, PaymentView payment, CheckinView checkin,
-                               int applicantsCount) {
+                               DisputeView dispute, int applicantsCount) {
         return new JobDetail(JobSummary.from(job), job.getDescription(), job.getTasks(),
                 seesExactPlace ? job.getLat() : approximate(job.getLat()),
                 seesExactPlace ? job.getLng() : approximate(job.getLng()),
-                !seesExactPlace, seesExactPlace ? job.getAddressText() : null, client, hiredProfessional, counterpartPhone, myRole, myApplication, payment, checkin,
-                null, applicantsCount);
+                !seesExactPlace, seesExactPlace ? job.getAddressText() : null, client, hiredProfessional,
+                counterpartPhone, myRole, myApplication, payment, checkin, dispute, applicantsCount);
     }
 
     private static double approximate(double coordinate) {
