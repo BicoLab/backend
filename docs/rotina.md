@@ -21,3 +21,4 @@ proximo: backoffice
 - 2026-12-31 (manhã): backend, Tarefa 11 (cancelamento com reembolso pela antecedência), concluída e enviada para `main`. A parte retida vai para o profissional, descontada a comissão (decisão provisória).
 - 2026-12-31 (tarde): backoffice, Tarefa 5 (usuários e suspensões), concluída e enviada para `main`.
 - 2026-12-31 (noite): mobile, Tarefa 4 (documentos, selfie e situação da conta), concluída e enviada para `main`; falta conferir no celular.
+- 2027-01-01 (manhã): backend, Tarefa 12 (contestação da conclusão), concluída e enviada para `main`.
