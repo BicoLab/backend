@@ -4,6 +4,8 @@ import br.com.bicoja.applications.ApplicationService;
 import br.com.bicoja.applications.dto.ApplicationRef;
 import br.com.bicoja.checkin.CheckinService;
 import br.com.bicoja.checkin.dto.CheckinView;
+import br.com.bicoja.disputes.DisputeService;
+import br.com.bicoja.disputes.dto.DisputeView;
 import br.com.bicoja.jobs.dto.JobDetail;
 import br.com.bicoja.jobs.dto.PersonRef;
 import br.com.bicoja.payments.PaymentService;
@@ -22,13 +24,16 @@ public class JobDetailAssembler {
     private final ApplicationService applicationService;
     private final PaymentService paymentService;
     private final CheckinService checkinService;
+    private final DisputeService disputeService;
 
     public JobDetailAssembler(UserService userService, ApplicationService applicationService,
-                              PaymentService paymentService, CheckinService checkinService) {
+                              PaymentService paymentService, CheckinService checkinService,
+                              DisputeService disputeService) {
         this.userService = userService;
         this.applicationService = applicationService;
         this.paymentService = paymentService;
         this.checkinService = checkinService;
+        this.disputeService = disputeService;
     }
 
     public JobDetail assemble(Job job, UUID viewerId) {
@@ -48,6 +53,9 @@ public class JobDetailAssembler {
         CheckinView checkin = role == JobRole.VIEWER
                 ? null
                 : checkinService.findLatest(job.getId()).map(CheckinView::from).orElse(null);
+        DisputeView dispute = role == JobRole.VIEWER
+                ? null
+                : disputeService.findByJob(job.getId()).map(DisputeView::from).orElse(null);
 
         return JobDetail.of(job, role,
                 seesExactPlace,
@@ -57,6 +65,7 @@ public class JobDetailAssembler {
                 applicationService.find(job.getId(), viewerId).map(ApplicationRef::from).orElse(null),
                 payment,
                 checkin,
+                dispute,
                 applicationService.countFor(job.getId()));
     }
 }
